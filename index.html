@@ -334,6 +334,9 @@
                 <input id="m-severity" type="number" min="1" max="10" value="7" required />
               </div>
             </div>
+            <div class="checks">
+              <label><input type="checkbox" id="m-approx" /> Date is approximate (not certain of the exact day)</label>
+            </div>
             <div class="row">
               <div>
                 <label for="m-start">Start time</label>
@@ -457,6 +460,9 @@
                 <label for="n-bed">Bedtime</label>
                 <input id="n-bed" type="time" />
               </div>
+            </div>
+            <div class="checks">
+              <label><input type="checkbox" id="n-approx" /> Date is approximate (not certain of the exact night)</label>
             </div>
             <div class="row">
               <div>
@@ -938,6 +944,7 @@
       if (!m) return;
       document.getElementById("m-edit-id").value = m.id;
       document.getElementById("m-date").value = m.date || todayISO();
+      document.getElementById("m-approx").checked = !!m.approx;
       document.getElementById("m-start").value = m.start || "";
       document.getElementById("m-end").value = m.end || "";
       document.getElementById("m-duration").value = m.duration || "";
@@ -967,6 +974,7 @@
       if (!n) return;
       document.getElementById("n-edit-id").value = n.id;
       document.getElementById("n-date").value = n.date || todayISO();
+      document.getElementById("n-approx").checked = !!n.approx;
       document.getElementById("n-bed").value = n.bed || "";
       document.getElementById("n-total").value = n.total ?? 3;
       document.getElementById("n-day").value = n.daytime || "";
@@ -1007,6 +1015,7 @@
         stopped: document.getElementById("m-stopped").value,
         impact: document.getElementById("m-impact").value,
         notes: document.getElementById("m-notes").value,
+        approx: document.getElementById("m-approx").checked,
       };
       if (editId) {
         const idx = state.migraines.findIndex((m) => m.id === editId);
@@ -1037,6 +1046,7 @@
         sleep: document.getElementById("n-sleep").value,
         ptsd: document.getElementById("n-ptsd").value,
         next: document.getElementById("n-next").value,
+        approx: document.getElementById("n-approx").checked,
       };
       if (editId) {
         const idx = state.nocturia.findIndex((n) => n.id === editId);
@@ -1104,7 +1114,7 @@
         <th>Date</th><th>Sev</th><th>Prostrating</th><th>Impact</th><th></th>
       </tr></thead><tbody>
       ${state.migraines.slice(0, 40).map((m) => `<tr>
-        <td>${m.date}<div class="muted">${m.duration ? m.duration + "h" : ""}</div></td>
+        <td>${m.date}${m.approx ? ' <span class="tag">approx.</span>' : ""}<div class="muted">${m.duration ? m.duration + "h" : ""}</div></td>
         <td>${m.severity}/10</td>
         <td><span class="tag ${m.prostrating === "Y" ? "yes" : ""}">${m.prostrating === "Y" ? "Yes" : "No"}</span>
           ${m.completely === "Y" ? '<div class="tag yes" style="margin-top:4px">Complete+prolonged</div>' : ""}
@@ -1134,7 +1144,7 @@
         <th>Date</th><th>Voids</th><th>PTSD notes</th><th></th>
       </tr></thead><tbody>
       ${state.nocturia.slice(0, 40).map((n) => `<tr>
-        <td>${n.date}</td>
+        <td>${n.date}${n.approx ? ' <span class="tag">approx.</span>' : ""}</td>
         <td><strong>${n.total}</strong></td>
         <td>${escapeHtml(n.ptsd || n.next || "—")}</td>
         <td style="white-space:nowrap">
@@ -1251,12 +1261,12 @@
         "Prostrating (Y/N)","Completely Prostrating & Prolonged (Y/N)","Location of Pain",
         "Symptoms","Triggers / PTSD Link Notes","Medication Taken","Relief",
         "Stopped Ordinary Activity","Missed Work (Y/N)","Hours Work Missed","Left Early (Y/N)",
-        "Work/Life Impact Details","Notes for C&P"
+        "Work/Life Impact Details","Notes for C&P","Date Approximate (Y/N)"
       ];
       const rows = state.migraines.map((m) => [
         m.date, m.start, m.end, m.duration, m.severity, m.prostrating, m.completely,
         m.location, m.symptoms, m.ptsd, m.med, m.relief, m.stopped, m.work,
-        m.hoursMissed, m.leftEarly, m.impact, m.notes
+        m.hoursMissed, m.leftEarly, m.impact, m.notes, m.approx ? "Y" : "N"
       ]);
       downloadCsv("migraine-occurrence-log.csv", headers, rows);
       toast("Migraine CSV downloaded");
@@ -1266,10 +1276,10 @@
       const headers = [
         "Date","Bedtime","Wake Times","Total Night Awakenings to Void",
         "Daytime Void Interval (hours)","Fluid After 6pm","PTSD Sleep Notes",
-        "Impact on Sleep Quality (1-10)","Impact on Next-Day Function"
+        "Impact on Sleep Quality (1-10)","Impact on Next-Day Function","Date Approximate (Y/N)"
       ];
       const rows = state.nocturia.map((n) => [
-        n.date, n.bed, n.times, n.total, n.daytime, n.fluid, n.ptsd, n.sleep, n.next
+        n.date, n.bed, n.times, n.total, n.daytime, n.fluid, n.ptsd, n.sleep, n.next, n.approx ? "Y" : "N"
       ]);
       downloadCsv("nocturia-occurrence-log.csv", headers, rows);
       toast("Nocturia CSV downloaded");
@@ -1597,7 +1607,7 @@ Generated for personal claim organization. Not legal advice.
         : "- [Add medications on Meds timeline tab]";
 
       const stopExamples = s.examplesStopped.length
-        ? s.examplesStopped.map((x) => `- ${x.date}: ${x.stopped || x.impact || ""}${x.hoursMissed ? ` (${x.hoursMissed}h work missed)` : ""}`).join("\n")
+        ? s.examplesStopped.map((x) => `- ${x.date}${x.approx ? " (approx.)" : ""}: ${x.stopped || x.impact || ""}${x.hoursMissed ? ` (${x.hoursMissed}h work missed)` : ""}`).join("\n")
         : "- [Log what you had to stop doing during attacks]";
 
       const stmtMig = `STATEMENT IN SUPPORT OF CLAIM
