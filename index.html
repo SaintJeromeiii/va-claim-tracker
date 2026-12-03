@@ -1104,6 +1104,22 @@
       toast("Night duplicated — confirm date and save/update if needed");
     }
 
+    function duplicateMigraine(id) {
+      const src = state.migraines.find((m) => m.id === id);
+      if (!src) return;
+      const copy = {
+        ...src,
+        id: crypto.randomUUID(),
+        date: todayISO(),
+      };
+      state.migraines.unshift(copy);
+      save(state);
+      renderMigraines();
+      refreshDashboard();
+      beginEditMigraine(copy.id);
+      toast("Migraine duplicated — confirm the date, then update");
+    }
+
     function renderMigraines() {
       const el = document.getElementById("migraine-list");
       if (!state.migraines.length) {
@@ -1122,12 +1138,16 @@
         <td>${escapeHtml(m.stopped || m.impact || m.notes || "—")}${m.hoursMissed ? `<div class="muted">${escapeHtml(String(m.hoursMissed))}h work missed</div>` : ""}</td>
         <td style="white-space:nowrap">
           <button class="btn ghost" type="button" data-edit-m="${m.id}">Edit</button>
+          <button class="btn ghost" type="button" data-dup-m="${m.id}">Duplicate</button>
           <button class="btn ghost" type="button" data-del-m="${m.id}">Delete</button>
         </td>
       </tr>`).join("")}
       </tbody></table>`;
       el.querySelectorAll("[data-edit-m]").forEach((b) =>
         b.addEventListener("click", () => beginEditMigraine(b.getAttribute("data-edit-m")))
+      );
+      el.querySelectorAll("[data-dup-m]").forEach((b) =>
+        b.addEventListener("click", () => duplicateMigraine(b.getAttribute("data-dup-m")))
       );
       el.querySelectorAll("[data-del-m]").forEach((b) =>
         b.addEventListener("click", () => deleteMigraine(b.getAttribute("data-del-m")))
